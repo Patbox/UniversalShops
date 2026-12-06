@@ -8,7 +8,7 @@
   "gui.universal_shops.shop.currency_storage": "Stockage des devises",
   "gui.universal_shops.shop.settings": "Paramètres du magasin",
   "gui.universal_shops.shop.title": "Magasin de %s",
-  "gui.universal_shops.shop.title.admin": "Magasin admistrateur",
+  "gui.universal_shops.shop.title.admin": "Magasin administrateur",
   "gui.universal_shops.click_to_buy": "Cliquez sur l'objet pour l'acheter",
   "gui.universal_shops.out_of_stock": "Rupture de stock !",
   "gui.universal_shops.setup.cant_change_pricehandler.1": "Impossible de modifier ce paramètre !",
@@ -48,6 +48,14 @@
   "text.universal_shops.free": "Gratuit",
   "text.universal_shops.configure": "Configurer...",
   "text.universal_shops.virtual_money.cant_store": "Impossible de stocker le solde !",
-  "text.universal_shops.virtual_money.not_enough_money": "La transaction a échouée ! %s",
-  "text.universal_shops.virtual_money.no_account": "Vous n'avez pas le compte requis !"
+  "text.universal_shops.virtual_money.not_enough_money": "La transaction a échoué ! %s",
+  "text.universal_shops.virtual_money.no_account": "Vous n'avez pas le compte requis !",
+  "pricehandler.universal_shops.free": "Gratuit",
+  "pricehandler.universal_shops.items": "Article",
+  "pricehandler.universal_shops.virtual_balance": "Solde",
+  "stockhandler.universal_shops.single_item": "Article identique",
+  "stockhandler.universal_shops.selected_item": "Toute pile",
+  "block.universal_shops.trade_block": "Boutique d'échange",
+  "block.universal_shops.admin_trade_block": "Boutique d'échange Admin",
+  "gui.universal_shops.modifying_item.change_item.select_item_group.title": "Sélectionner un groupe d'article"
 }

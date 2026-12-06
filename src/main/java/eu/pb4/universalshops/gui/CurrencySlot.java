@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 
 public class CurrencySlot extends Slot {
     public CurrencySlot(Container inventory, int index) {
-        super(inventory, index, 0, 0);
+        super(inventory, index, 0, 0, Section.CONTAINER);
     }
 
     @Override

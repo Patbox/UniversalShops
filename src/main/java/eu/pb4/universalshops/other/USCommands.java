@@ -9,6 +9,7 @@ import eu.pb4.universalshops.registry.USRegistry;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.server.level.ServerPlayer;
 
 import static net.minecraft.commands.Commands.argument;
@@ -23,7 +24,7 @@ public class USCommands {
                         .executes(USCommands::about)
                         .then(literal("get")
                                 .requires(USUtil.requireAdmin("admin"))
-                                .then(argument("admin", BoolArgumentType.bool())
+                                .then(argument("admin", BooleanArgument.bool())
                                         .executes(USCommands::getShop)
                                 )
                         )
