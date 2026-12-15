@@ -29,7 +29,7 @@ public class SingleItemShopGui extends SingleGenericShopGui {
         var stockCount = this.be.stockHandler.getMaxAmount(player);
 
         if (stockCount != 0) {
-            var count = stockHandler.transfer(true,
+            var count = stockHandler.transfer(true, stockHandler.value.getCount(),
                     clickType.shift
                             ? USUtil.addToInventory(USUtil.copyInventory(this.player.getInventory().getNonEquipmentItems()))
                             : USUtil.addToInventory(NonNullList.of(ItemStack.EMPTY, this.player.containerMenu.getCarried().copy()))

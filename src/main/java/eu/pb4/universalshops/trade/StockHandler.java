@@ -201,11 +201,15 @@ public abstract class StockHandler extends GenericHandler {
         }
 
         public int transfer(boolean dryRun, Predicate<ItemStack> stackConsumer) {
+            return transfer(dryRun, dryRun ? Integer.MAX_VALUE : this.value.getCount(), stackConsumer);
+        }
+
+        public int transfer(boolean dryRun, int maxCount, Predicate<ItemStack> stackConsumer) {
             if (this.shop.isAdmin()) {
                 return stackConsumer.test(this.value.copy()) ? this.value.getCount() : 0;
             }
 
-            return USUtil.transfer(this.shop.getContainer(), (b) -> USUtil.areStacksMatching(this.value, b), dryRun ? Integer.MAX_VALUE : this.value.getCount(), dryRun, stackConsumer);
+            return USUtil.transfer(this.shop.getContainer(), (b) -> USUtil.areStacksMatching(this.value, b), maxCount, dryRun, stackConsumer);
         }
 
         @Override
