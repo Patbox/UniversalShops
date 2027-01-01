@@ -1,5 +1,6 @@
 package eu.pb4.universalshops.gui.setup;
 
+import eu.pb4.sgui.api.ClickType;
 import eu.pb4.sgui.api.SguiUtils;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.elements.GuiElement;
@@ -9,6 +10,9 @@ import eu.pb4.universalshops.gui.ExtraGui;
 import eu.pb4.universalshops.gui.GuiBackground;
 import eu.pb4.universalshops.gui.GuiElements;
 import eu.pb4.universalshops.other.TextUtil;
+import eu.pb4.universalshops.other.USUtil;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
@@ -16,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 public class ItemModificatorGui extends SimpleGui implements ExtraGui {
+    public static final int MAX_AMOUNT = 512;
     private final ItemStackHolder holder;
     private final GuiLike previousGui;
 
@@ -37,19 +42,21 @@ public class ItemModificatorGui extends SimpleGui implements ExtraGui {
                 new SelectItemGui(player, holder);
             }));
         }
-        this.setSlot(9 * 1 + 3, GuiElementBuilder.from(GuiElements.MINUS.asStack()).setName(TextUtil.gui("modifying_item.stack_decrease")).setCallback(() -> {
-            if (this.holder.getItemStack().getCount() > 1) {
+        this.setSlot(9 * 1 + 3, GuiElementBuilder.from(GuiElements.MINUS.asStack()).setName(TextUtil.gui("modifying_item.stack_decrease"))
+                .addLoreLine(TextUtil.gui("modifying_item.shift_for_16").withStyle(ChatFormatting.GRAY)).setCallback((ClickType type) -> {
+            if (this.holder.getAmount() > 1) {
                 this.playClickSound();
-                this.holder.getItemStack().shrink(1);
+                this.holder.setAmount(Math.max(1, this.holder.getAmount() - (type.shift ? 16 : 1)));
             } else {
                 this.playDismissSound();
             }
         }));
 
-        this.setSlot(9 * 1 + 4, GuiElementBuilder.from(GuiElements.PLUS.asStack()).setName(TextUtil.gui("modifying_item.stack_increase")).setCallback(() -> {
-            if (this.holder.getItemStack().getCount() < 64) {
+        this.setSlot(9 * 1 + 4, GuiElementBuilder.from(GuiElements.PLUS.asStack()).setName(TextUtil.gui("modifying_item.stack_increase"))
+                .addLoreLine(TextUtil.gui("modifying_item.shift_for_16").withStyle(ChatFormatting.GRAY)).setCallback((ClickType type) -> {
+            if (this.holder.getAmount() < MAX_AMOUNT) {
                 this.playClickSound();
-                this.holder.getItemStack().grow(1);
+                this.holder.setAmount(Math.min(MAX_AMOUNT, this.holder.getAmount() + (type.shift ? 16 : 1)));
             } else {
                 this.playDismissSound();
             }
@@ -70,7 +77,7 @@ public class ItemModificatorGui extends SimpleGui implements ExtraGui {
     private GuiElement setStackSizeElement(Item item, int i) {
         return new GuiElementBuilder(item).setName(TextUtil.gui("modifying_item.stack_size", i)).setCount(i).hideDefaultTooltip().setCallback(() -> {
             this.playClickSound();
-            this.holder.getItemStack().setCount(i);
+            this.holder.setAmount(i);
         }).build();
     }
 
@@ -78,7 +85,9 @@ public class ItemModificatorGui extends SimpleGui implements ExtraGui {
         return new GuiElement() {
             @Override
             public ItemStack getItemStack() {
-                return holder.getItemStack();
+                var template = holder.getItemStack();
+                var amount = holder.getAmount();
+                return USUtil.displayStack(template, amount);
             }
 
             @Override
@@ -113,7 +122,12 @@ public class ItemModificatorGui extends SimpleGui implements ExtraGui {
 
     public interface ItemStackHolder {
         ItemStack getItemStack();
+
         void setItemStack(ItemStack stack);
+
+        int getAmount();
+
+        void setAmount(int amount);
     }
 }
 

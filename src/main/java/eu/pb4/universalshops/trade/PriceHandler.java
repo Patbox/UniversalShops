@@ -161,7 +161,7 @@ public abstract class PriceHandler extends GenericHandler {
             @Override
             public PriceHandler createFromData(ValueInput view, TradeShopBlockEntity blockEntity) {
                 var stack = view.read("Value", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
-                var x = new SingleItem(this, stack, blockEntity);
+                var x = new SingleItem(this, stack, view.getIntOr("Amount", stack.getCount()), blockEntity);
 
                 x.currencyInventory.fromItemList(view.listOrEmpty("CurrencyContainer", ItemStack.OPTIONAL_CODEC));
                 return x;
@@ -169,11 +169,12 @@ public abstract class PriceHandler extends GenericHandler {
 
             @Override
             public PriceHandler createInitial(TradeShopBlockEntity blockEntity) {
-                return new SingleItem(this, ItemStack.EMPTY, blockEntity);
+                return new SingleItem(this, ItemStack.EMPTY, 1, blockEntity);
             }
         };
 
         private ItemStack value;
+        private int amount;
         public final SimpleContainer currencyInventory = new SimpleContainer(27) {
             @Override
             public void setChanged() {
@@ -183,9 +184,10 @@ public abstract class PriceHandler extends GenericHandler {
         };
 
 
-        protected SingleItem(PriceHandler.Definition  creator, ItemStack initialValue, TradeShopBlockEntity blockEntity) {
+        protected SingleItem(PriceHandler.Definition  creator, ItemStack initialValue, int amount, TradeShopBlockEntity blockEntity) {
             super(creator, blockEntity);
-            this.value = initialValue;
+            this.value = initialValue.copyWithCount(1);
+            this.amount = Math.max(1, amount);
         }
 
         @Override
@@ -242,32 +244,32 @@ public abstract class PriceHandler extends GenericHandler {
 
         @Override
         public Component getText() {
-            return USUtil.asText(this.value);
+            return USUtil.asText(this.value, this.amount);
         }
 
         @Override
         public int getMaxAmount(ServerPlayer player) {
             var a = USUtil.transfer(player.getInventory(), this::equalsValue, Integer.MAX_VALUE, true, USUtil.ALWAYS_ALLOW);
-            return a / this.value.getCount();
+            return a / this.amount;
         }
 
         @Override
         public Result payFor(ServerPlayer player, boolean canTake) {
             var chest = USUtil.copyInventory(this.currencyInventory);
 
-            var count = USUtil.transfer(player.getInventory(), this::equalsValue, this.value.getCount(), true, this.shop.isAdmin() ? USUtil.ALWAYS_ALLOW : USUtil.addToInventory(chest));
+            var count = USUtil.transfer(player.getInventory(), this::equalsValue, this.amount, true, this.shop.isAdmin() ? USUtil.ALWAYS_ALLOW : USUtil.addToInventory(chest));
 
-            if (count >= this.value.getCount()) {
+            if (count >= this.amount) {
                 if (canTake) {
-                    USUtil.transfer(player.getInventory(), this::equalsValue, this.value.getCount(), false, this.shop.isAdmin() ? USUtil.ALWAYS_ALLOW : USUtil.addToInventory(this.currencyInventory));
+                    USUtil.transfer(player.getInventory(), this::equalsValue, this.amount, false, this.shop.isAdmin() ? USUtil.ALWAYS_ALLOW : USUtil.addToInventory(this.currencyInventory));
                 }
 
                 return Result.successful();
             }
 
-            return Result.failed(TextUtil.text(USUtil.canInsert(chest, this.value, this.value.getCount())  ? "not_enough_currency" : "not_enough_shop_storage_space",
+            return Result.failed(TextUtil.text(USUtil.canInsert(chest, this.value, this.amount)  ? "not_enough_currency" : "not_enough_shop_storage_space",
                     this.value.getHoverName().copy().withStyle(x -> this.value.isEmpty() ? x : x.withHoverEvent(new HoverEvent.ShowItem(ItemStackTemplate.fromNonEmptyStack(this.value)))),
-                    this.value.getCount(), count));
+                    this.amount, count));
         }
 
         private boolean equalsValue(ItemStack stack) {
@@ -276,7 +278,7 @@ public abstract class PriceHandler extends GenericHandler {
 
         @Override
         public ItemStack icon() {
-            return this.value.copy();
+            return USUtil.displayStack(this.value, this.amount);
         }
 
         @Override
@@ -293,6 +295,7 @@ public abstract class PriceHandler extends GenericHandler {
         protected void writeValueData(ValueOutput view) {
             if (!this.value.isEmpty()) {
                 view.store("Value", ItemStack.OPTIONAL_CODEC, this.value);
+                view.putInt("Amount", this.amount);
             }
             this.currencyInventory.storeAsItemList(view.list("CurrencyContainer", ItemStack.OPTIONAL_CODEC));
         }
@@ -304,7 +307,20 @@ public abstract class PriceHandler extends GenericHandler {
 
         @Override
         public void setItemStack(ItemStack stack) {
-            this.value = stack;
+            this.value = stack.copyWithCount(1);
+            this.amount = Math.max(1, stack.getCount());
+            this.shop.setChanged();
+        }
+
+        @Override
+        public int getAmount() {
+            return this.amount;
+        }
+
+        @Override
+        public void setAmount(int amount) {
+            this.amount = Math.max(1, amount);
+            this.shop.setChanged();
         }
     }
 

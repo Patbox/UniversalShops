@@ -143,20 +143,23 @@ public abstract class StockHandler extends GenericHandler {
         public static final StockHandler.Definition   DEFINITION = new StockHandler.Definition  ("single_item", Items.NETHERITE_PICKAXE) {
             @Override
             public StockHandler createFromData(ValueInput view, TradeShopBlockEntity blockEntity) {
-                return new SingleItem(this, view.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY), blockEntity);
+                var stack = view.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
+                return new SingleItem(this, stack, view.getIntOr("Amount", stack.getCount()), blockEntity);
             }
 
             @Override
             public StockHandler createInitial(TradeShopBlockEntity blockEntity) {
-                return new SingleItem(this, ItemStack.EMPTY, blockEntity);
+                return new SingleItem(this, ItemStack.EMPTY, 1, blockEntity);
             }
         };
 
         public ItemStack value;
+        public int amount;
 
-        protected SingleItem(StockHandler.Definition creator, ItemStack itemStack, TradeShopBlockEntity blockEntity) {
+        protected SingleItem(StockHandler.Definition creator, ItemStack itemStack, int amount, TradeShopBlockEntity blockEntity) {
             super(creator, blockEntity);
-            this.value = itemStack;
+            this.value = itemStack.copyWithCount(1);
+            this.amount = Math.max(1, amount);
         }
 
         @Override
@@ -166,7 +169,7 @@ public abstract class StockHandler extends GenericHandler {
 
         @Override
         public ItemStack icon() {
-            return this.value.copy();
+            return USUtil.displayStack(this.value, this.amount);
         }
 
         @Override
@@ -183,6 +186,7 @@ public abstract class StockHandler extends GenericHandler {
         protected void writeValueData(ValueOutput view) {
             if (!this.value.isEmpty()) {
                 view.store(ItemStack.MAP_CODEC, this.value);
+                view.putInt("Amount", this.amount);
             }
         }
 
@@ -193,20 +197,29 @@ public abstract class StockHandler extends GenericHandler {
 
         @Override
         public Component getStockName() {
-            return USUtil.asText(this.value);
+            return USUtil.asText(this.value, this.amount);
         }
 
         public int getMaxAmount(ServerPlayer player) {
-            return this.shop.isAdmin() ? Integer.MAX_VALUE : transfer(true, (a) -> true) / this.value.getCount();
+            return this.shop.isAdmin() ? Integer.MAX_VALUE : transfer(true, (a) -> true) / this.amount;
         }
 
         public int transfer(boolean dryRun, Predicate<ItemStack> stackConsumer) {
-            return transfer(dryRun, dryRun ? Integer.MAX_VALUE : this.value.getCount(), stackConsumer);
+            return transfer(dryRun, dryRun ? Integer.MAX_VALUE : this.amount, stackConsumer);
         }
 
         public int transfer(boolean dryRun, int maxCount, Predicate<ItemStack> stackConsumer) {
             if (this.shop.isAdmin()) {
-                return stackConsumer.test(this.value.copy()) ? this.value.getCount() : 0;
+                var maxStack = this.value.getMaxStackSize();
+                int given = 0;
+                while (given < this.amount) {
+                    var count = Math.min(maxStack, this.amount - given);
+                    if (!stackConsumer.test(this.value.copyWithCount(count))) {
+                        break;
+                    }
+                    given += count;
+                }
+                return given;
             }
 
             return USUtil.transfer(this.shop.getContainer(), (b) -> USUtil.areStacksMatching(this.value, b), maxCount, dryRun, stackConsumer);
@@ -219,7 +232,19 @@ public abstract class StockHandler extends GenericHandler {
 
         @Override
         public void setItemStack(ItemStack stack) {
-            this.value = stack;
+            this.value = stack.copyWithCount(1);
+            this.amount = Math.max(1, stack.getCount());
+            this.shop.setChanged();
+        }
+
+        @Override
+        public int getAmount() {
+            return this.amount;
+        }
+
+        @Override
+        public void setAmount(int amount) {
+            this.amount = Math.max(1, amount);
             this.shop.setChanged();
         }
     }

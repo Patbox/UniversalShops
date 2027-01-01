@@ -20,7 +20,8 @@ public class SingleItemShopGui extends SingleGenericShopGui {
 
     @Override
     protected Component getMainText() {
-        return USUtil.asText(((StockHandler.SingleItem) this.be.stockHandler).value);
+        var stock = (StockHandler.SingleItem) this.be.stockHandler;
+        return USUtil.asText(stock.value, stock.amount);
     }
 
     protected void buyItem(int i, ClickType clickType, ContainerInput slotActionType, SlotBasedGui gui) {
@@ -29,16 +30,17 @@ public class SingleItemShopGui extends SingleGenericShopGui {
         var stockCount = this.be.stockHandler.getMaxAmount(player);
 
         if (stockCount != 0) {
-            var count = stockHandler.transfer(true, stockHandler.value.getCount(),
-                    clickType.shift
+            var toInventory = clickType.shift || stockHandler.amount > stockHandler.value.getMaxStackSize();
+            var count = stockHandler.transfer(true, stockHandler.amount,
+                    toInventory
                             ? USUtil.addToInventory(USUtil.copyInventory(this.player.getInventory().getNonEquipmentItems()))
                             : USUtil.addToInventory(NonNullList.of(ItemStack.EMPTY, this.player.containerMenu.getCarried().copy()))
             );
 
-            if (count >= stockHandler.value.getCount()) {
+            if (count >= stockHandler.amount) {
                 var paymentCheck = this.be.priceHandler.payFor(player, true);
                 if (paymentCheck.success()) {
-                    stockHandler.transfer(false, clickType.shift ? USUtil.addToInventory(this.player.getInventory().getNonEquipmentItems()) : USUtil.mergeIntoCursor(this.player.containerMenu));
+                    stockHandler.transfer(false, toInventory ? USUtil.addToInventory(this.player.getInventory().getNonEquipmentItems()) : USUtil.mergeIntoCursor(this.player.containerMenu));
                     this.playClickSound();
                     this.updateValueDisplays();
                     this.markDirty();
@@ -48,7 +50,7 @@ public class SingleItemShopGui extends SingleGenericShopGui {
                     this.setTempTitle(Component.empty().append(paymentCheck.failureMessage()).withStyle(ChatFormatting.DARK_RED));
                 }
             } else {
-                var text = TextUtil.text(clickType.shift ? "not_enough_inventory_space" : "not_enough_stack_space");
+                var text = TextUtil.text(toInventory ? "not_enough_inventory_space" : "not_enough_stack_space");
                 this.player.sendSystemMessage(TextUtil.prefix(text.copy().withStyle(ChatFormatting.RED)));
                 this.setTempTitle(text.withStyle(ChatFormatting.DARK_RED));
                 this.playDismissSound();

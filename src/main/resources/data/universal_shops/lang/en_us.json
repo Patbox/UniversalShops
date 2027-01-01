@@ -28,6 +28,7 @@
   "gui.universal_shops.modifying_item.stack_size": "Set Count: %s",
   "gui.universal_shops.modifying_item.stack_decrease": "Decrease Item Count",
   "gui.universal_shops.modifying_item.stack_increase": "Increase Item Count",
+  "gui.universal_shops.modifying_item.shift_for_16": "Shift-click to change by 16",
   "gui.universal_shops.modifying_item.change_item": "Change base item",
   "gui.universal_shops.modifying_item.change_item.title": "Select item",
   "gui.universal_shops.virtual_balance.collect": "Collect money",
