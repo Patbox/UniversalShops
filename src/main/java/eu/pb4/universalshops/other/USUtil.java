@@ -5,6 +5,7 @@ import eu.pb4.universalshops.UniversalShopsMod;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
@@ -17,6 +18,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
@@ -82,8 +84,20 @@ public class USUtil {
         return HopperBlockEntity.getContainerAt(world, pos);
     }
 
-    public static Component asText(ItemStack value) {
-        return value.getCount() == 1 ? value.getHoverName() : Component.empty().append(value.getHoverName()).append(" × " + value.getCount());
+    public static Component asText(ItemStack value, int amount) {
+        return amount == 1 ? value.getHoverName() : Component.empty().append(value.getHoverName()).append(" × " + amount);
+    }
+
+    public static ItemStack displayStack(ItemStack template, int amount) {
+        if (template.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        int maxAmount = Math.min(amount, Item.ABSOLUTE_MAX_STACK_SIZE);
+        ItemStack display = template.copyWithCount(maxAmount);
+        display.set(DataComponents.MAX_STACK_SIZE, maxAmount);
+        display.set(DataComponents.ITEM_NAME, USUtil.asText(template, amount));
+
+        return display;
     }
 
     public static SimpleContainer copyInventory(Container input) {
@@ -150,12 +164,14 @@ public class USUtil {
         if (stackCopy.isEmpty()) {
             return ItemStack.EMPTY;
         } else {
+            int maxCount = Math.min(maxStackSize, stackCopy.getMaxStackSize());
             for(int i = 0; i < size; ++i) {
                 ItemStack itemStack = getter.apply(i);
                 if (itemStack.isEmpty()) {
-                    setter.set(i, stackCopy.copy());
-                    stackCopy.setCount(0);
-                    break;
+                    setter.set(i, stackCopy.split(maxCount));
+                    if (stackCopy.isEmpty()) {
+                        break;
+                    }
                 }
             }
 
@@ -213,15 +229,13 @@ public class USUtil {
             var stack = getter.apply(i);
 
             if (stack.isEmpty()) {
-                return true;
+                count -= value.getMaxStackSize();
+            } else if (ItemStack.isSameItemSameComponents(stack, value)) {
+                count -= (stack.getMaxStackSize() - stack.getCount());
             }
 
-            if (ItemStack.isSameItemSameComponents(stack, value)) {
-                count -= (stack.getMaxStackSize() - stack.getCount());
-
-                if (count <= 0) {
-                    return true;
-                }
+            if (count <= 0) {
+                return true;
             }
         }
         return false;
